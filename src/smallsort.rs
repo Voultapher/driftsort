@@ -34,7 +34,7 @@ impl<T> SmallSortTypeImpl for T {
         is_less: &mut F,
     ) {
         if scratch.is_empty() {
-            intrinsics::abort();
+            intrinsics::abort_immediate();
         }
 
         let scratch_tmp = unsafe { scratch.get_unchecked_mut(0) };
@@ -74,7 +74,7 @@ fn sort_small_general<T: crate::Freeze, F: FnMut(&T, &T) -> bool>(
     }
 
     if scratch.len() < v.len() + 17 {
-        intrinsics::abort();
+        intrinsics::abort_immediate();
     }
 
     let v_base = v.as_mut_ptr();
@@ -222,7 +222,7 @@ pub fn insertion_sort_shift_left<T, F: FnMut(&T, &T) -> bool>(
 ) {
     let len = v.len();
     if offset == 0 || offset > len {
-        intrinsics::abort();
+        intrinsics::abort_immediate();
     }
 
     // SAFETY: see individual comments.

@@ -8,8 +8,9 @@
     inline_const,
     core_intrinsics,
     sized_type_properties,
-    generic_const_exprs,
-    maybe_uninit_uninit_array_transpose
+    rustc_attrs,
+    maybe_uninit_uninit_array_transpose,
+    cast_maybe_uninit
 )]
 
 use core::cmp::{self, Ordering};
@@ -160,23 +161,32 @@ unsafe impl<T: ?Sized> Freeze for *mut T {}
 unsafe impl<T: ?Sized> Freeze for &T {}
 unsafe impl<T: ?Sized> Freeze for &mut T {}
 
-#[const_trait]
+/// SAFETY: this is safety relevant, how does this interact with the soundness holes in
+/// specialization?
+#[unsafe(rustc_allow_lifetime_dependent_specialization)]
+pub(crate) trait FreezeMarker {}
+
+impl<T: Freeze> FreezeMarker for T {}
+
 trait IsFreeze {
-    const IS_FREEZE: bool;
+    fn is_freeze() -> bool;
 }
 
-impl<T> const IsFreeze for T {
-    default const IS_FREEZE: bool = false;
+impl<T> IsFreeze for T {
+    default fn is_freeze() -> bool {
+        false
+    }
 }
-
-impl<T: Freeze> const IsFreeze for T {
-    const IS_FREEZE: bool = true;
+impl<T: FreezeMarker> IsFreeze for T {
+    fn is_freeze() -> bool {
+        true
+    }
 }
 
 #[must_use]
-const fn has_direct_interior_mutability<T>() -> bool {
+fn has_direct_interior_mutability<T>() -> bool {
     // If a type has interior mutability it may alter itself during comparison
     // in a way that must be preserved after the sort operation concludes.
     // Otherwise a type like Mutex<Option<Box<str>>> could lead to double free.
-    !T::IS_FREEZE
+    !T::is_freeze()
 }
